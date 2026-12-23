@@ -202,7 +202,7 @@ async function main() {
     game.sleigh.shipGroup.position.set(0, 44.8, 1);
     game.sleigh.shipGroup.rotation.set(0, 0, 0);
     game.keys.left = game.keys.right = game.keys.up = game.keys.down = game.keys.boost = false;
-    game.touch.boost = false; game.touch.active = false;
+    game.touch.boost = false; game.touch.active = false; game.touch.boostBtn = false;
     game.obstacles.gates.length = 0;
     game.colliders.refresh();
     game.colliders.shSphPrev.set(game.colliders.shSphCur);

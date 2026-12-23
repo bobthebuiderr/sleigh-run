@@ -136,6 +136,46 @@ t('settings validation rejects junk', () => {
   eq(s.quality, 'low', 'unknown enum ignored');
   eq(s.weather, 'calm', 'unknown enum ignored');
 });
+/* ---- 2026-12-23 polish pass: audio mixing, sensitivity, accessibility ---- */
+t('settings: mixing + sensitivity + accessibility round-trip', () => {
+  const s = { sound: true, quality: 'auto', weather: 'auto', hints: true, invertY: false,
+    master: 70, music: 70, sfx: 80, sensitivity: 1,
+    reduceShake: false, reduceParticles: false, reduceFlashing: false, largeUI: false, highContrast: false };
+  saveSettings(s);
+  s.master = 30; s.music = 0; s.sfx = 100; s.sensitivity = 2;
+  s.reduceShake = true; s.reduceParticles = true; s.reduceFlashing = true; s.largeUI = true; s.highContrast = true;
+  loadSettings(s);
+  eq(s.master, 70, 'master restored');
+  eq(s.music, 70, 'music restored');
+  eq(s.sfx, 80, 'sfx restored');
+  eq(s.sensitivity, 1, 'sensitivity restored');
+  eq(s.reduceShake, false, 'reduceShake restored');
+  eq(s.reduceParticles, false, 'reduceParticles restored');
+  eq(s.reduceFlashing, false, 'reduceFlashing restored');
+  eq(s.largeUI, false, 'largeUI restored');
+  eq(s.highContrast, false, 'highContrast restored');
+});
+t('settings: legacy payload keeps new-field defaults', () => {
+  saveSettings({ sound: true, quality: 'auto', weather: 'auto', hints: true, invertY: false });
+  const s = { sound: false, quality: 'low', weather: 'calm', hints: false, invertY: true,
+    master: 70, music: 70, sfx: 80, sensitivity: 1,
+    reduceShake: false, reduceParticles: false, reduceFlashing: false, largeUI: false, highContrast: false };
+  loadSettings(s);
+  eq(s.master, 70, 'master default kept');
+  eq(s.sensitivity, 1, 'sensitivity default kept');
+  eq(s.largeUI, false, 'largeUI default kept');
+});
+t('settings: mixing clamps + junk rejection', () => {
+  saveSettings({ master: 500, music: -20, sfx: 'loud', sensitivity: 99, reduceShake: 'yes', largeUI: true });
+  const s = { master: 50, music: 50, sfx: 50, sensitivity: 1, reduceShake: false, largeUI: false };
+  loadSettings(s);
+  eq(s.master, 100, 'over-range clamped to 100');
+  eq(s.music, 0, 'negative clamped to 0');
+  eq(s.sfx, 50, 'non-number ignored');
+  eq(s.sensitivity, 2, 'over-range sensitivity clamped to 2');
+  eq(s.reduceShake, false, 'non-boolean flag ignored');
+  eq(s.largeUI, true, 'boolean flag applied');
+});
 t('lifetime round-trip', () => {
   saveLifetime({ runs: 7, gifts: 33, dist: 12345 });
   const l = loadLifetime();

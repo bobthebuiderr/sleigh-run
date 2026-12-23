@@ -1,7 +1,10 @@
 /* ================= persistent storage =================
  * localStorage wrapper with an in-memory fallback (private/headless modes),
  * plus best-score / settings / lifetime helpers (F6, F9).
- * Moved verbatim from the original single-file implementation. */
+ * 2026-12-23 polish pass: settings grew audio mixing sliders (master / music /
+ * sfx), control sensitivity and the accessibility flags (reduced shake /
+ * particles / flashing, larger UI, high-contrast HUD). Every field is still
+ * validated against its allow-list, and unknown/legacy payloads load safely. */
 import { BEST_KEY, SETTINGS_KEY, LIFETIME_KEY } from './config.js';
 
 /* re-exported so lifecycle/UI modules can use the keys without reaching into config */
@@ -17,8 +20,8 @@ export const store = {
 export function loadBest() { const v = store.get(BEST_KEY); return parseInt(v) || 0; }
 
 /* F6: settings persist across loads. Validates every field against the
-   original allow-lists; the caller applies the side effects (audio, renderer,
-   UI labels) after this returns. */
+   allow-lists; the caller applies the side effects (audio, renderer, UI
+   labels, body classes) after this returns. */
 export function loadSettings(settings) {
   let j = null;
   const raw = store.get(SETTINGS_KEY);
@@ -29,6 +32,17 @@ export function loadSettings(settings) {
     if (j.weather === 'auto' || j.weather === 'calm' || j.weather === 'snowfall' || j.weather === 'blizzard') settings.weather = j.weather;
     if (typeof j.hints === 'boolean') settings.hints = j.hints;
     if (typeof j.invertY === 'boolean') settings.invertY = j.invertY;
+    /* 2026-12-23 polish pass: audio mixing (0-100) + sensitivity (0.5-2) */
+    if (typeof j.master === 'number' && isFinite(j.master)) settings.master = Math.min(100, Math.max(0, j.master));
+    if (typeof j.music === 'number' && isFinite(j.music)) settings.music = Math.min(100, Math.max(0, j.music));
+    if (typeof j.sfx === 'number' && isFinite(j.sfx)) settings.sfx = Math.min(100, Math.max(0, j.sfx));
+    if (typeof j.sensitivity === 'number' && isFinite(j.sensitivity)) settings.sensitivity = Math.min(2, Math.max(0.5, j.sensitivity));
+    /* accessibility flags */
+    if (typeof j.reduceShake === 'boolean') settings.reduceShake = j.reduceShake;
+    if (typeof j.reduceParticles === 'boolean') settings.reduceParticles = j.reduceParticles;
+    if (typeof j.reduceFlashing === 'boolean') settings.reduceFlashing = j.reduceFlashing;
+    if (typeof j.largeUI === 'boolean') settings.largeUI = j.largeUI;
+    if (typeof j.highContrast === 'boolean') settings.highContrast = j.highContrast;
   }
 }
 export function saveSettings(settings) { store.set(SETTINGS_KEY, JSON.stringify(settings)); }

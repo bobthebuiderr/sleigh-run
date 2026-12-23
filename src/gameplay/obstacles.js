@@ -332,7 +332,13 @@ export function createObstacles(game) {
 
   ob.recycleBehind = function (shipZ) {
     const lim = shipZ + 70;
-    for (const o of obstacles) if (o.active && o.mesh.position.z > lim) { o.active = false; o.mesh.visible = false; o.fall = null; }
+    for (const o of obstacles) if (o.active && o.mesh.position.z > lim) {
+      /* 2026-12-23 polish pass: an obstacle that passes behind the ship without
+         a hit counts as AVOIDED — the game-over screen reports it. Only live
+         runs count (menu attract frames and debug pre-sim never score it). */
+      if (game.state.mode === 'playing') game.state.obAvoided = (game.state.obAvoided || 0) + 1;
+      o.active = false; o.mesh.visible = false; o.fall = null;
+    }
   };
 
   ob.clearAll = function () {

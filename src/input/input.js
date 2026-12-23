@@ -1,8 +1,12 @@
 /* ================= input =================
  * Keyboard (steer / climb-dive / boost / frost blast / pause / mute), the
  * window-blur and tab-hidden auto-pause guards, and the F12 touch controls
- * (drag to steer · hold to boost · quick tap = frost blast). Only 'touch'
- * pointers engage, so desktop mice keep the click flows.
+ * (drag to steer · hold to boost · quick tap = frost blast).
+ * 2026-12-23 polish pass: dedicated on-screen BOOST (hold) and ❄ (tap)
+ * buttons for touch devices — multi-touch friendly (a steering finger and a
+ * boost finger coexist), with pointer capture so a drag that slides off the
+ * button still releases cleanly. Only 'touch' pointers engage the gesture
+ * layer, so desktop mice keep the click flows.
  * Moved verbatim from the original single-file implementation. */
 import { clamp } from '../core/utils.js';
 
@@ -12,7 +16,7 @@ export function createInput(game) {
   const input = {
     keys: { left: false, right: false, up: false, down: false, boost: false },
     boostHeld: new Set(),   // held boost source codes (Shift/Space) so one release can't drop the other
-    touch: { active: false, mode: '', x0: 0, y0: 0, steerX: 0, steerY: 0, boost: false, downT: 0, ptr: -1 },
+    touch: { active: false, mode: '', x0: 0, y0: 0, steerX: 0, steerY: 0, boost: false, boostBtn: false, downT: 0, ptr: -1 },
   };
   game.keys = input.keys;
   game.boostHeld = input.boostHeld;
@@ -20,7 +24,7 @@ export function createInput(game) {
 
   function touchReset() {
     const t = input.touch;
-    t.active = false; t.mode = ''; t.steerX = 0; t.steerY = 0; t.boost = false; t.ptr = -1;
+    t.active = false; t.mode = ''; t.steerX = 0; t.steerY = 0; t.boost = false; t.boostBtn = false; t.ptr = -1;
   }
   input.touchReset = touchReset;
 
@@ -107,6 +111,25 @@ export function createInput(game) {
       touchReset();
     });
     lis.on(window, 'pointercancel', e => { if (e.pointerId === input.touch.ptr) touchReset(); });
+
+    /* ---- dedicated touch buttons (2026-12-23 polish pass) ----
+       BOOST is a hold button; ❄ fires a frost blast on press. They are real
+       <button>s, so the window pointerdown gesture layer already ignores them
+       (closest('button')) — and they work with a second finger while the first
+       drags to steer. pointerleave/cancel release the hold if the finger slides
+       off or the gesture is stolen. */
+    const tb = game.dom.touchBoostBtn, tf = game.dom.touchBlastBtn;
+    if (tb) {
+      lis.on(tb, 'pointerdown', e => { e.preventDefault(); game.touch.boostBtn = true; });
+      lis.on(tb, 'pointerup', e => { e.preventDefault(); game.touch.boostBtn = false; });
+      lis.on(tb, 'pointercancel', () => { game.touch.boostBtn = false; });
+      lis.on(tb, 'pointerleave', () => { game.touch.boostBtn = false; });
+      lis.on(tb, 'contextmenu', e => e.preventDefault());
+    }
+    if (tf) {
+      lis.on(tf, 'pointerdown', e => { e.preventDefault(); if (game.state.mode === 'playing') game.powerups.frostBlast(); });
+      lis.on(tf, 'contextmenu', e => e.preventDefault());
+    }
   };
 
   return input;

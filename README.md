@@ -4,7 +4,7 @@ An infinite festive night flight over moonlit mountains: dodge ice shards, rocks
 icicles, spinning mines and avalanche clusters; grab presents and power-ups;
 trigger (or survive) avalanches. This directory is the restructured ES-module
 project of the original single-file game `sleigh_game.html` (kept untouched as
-`../sleigh_game.backup.html`).
+`legacy/sleigh_game.html`).
 
 **Gameplay improvement pass (2026-12-19):** flight physics now use an
 acceleration-limited momentum model, the reindeer team animates a speed-scaled
@@ -47,6 +47,22 @@ collision contract and the arcade feel are all preserved. See
 **`ENVIRONMENT_CHANGES.md`** for the full change log, fairness rationale and
 test results.
 
+**Audio / UI / accessibility polish pass (2026-12-23):** the WebAudio system was
+rebuilt around a master/music/sfx bus mixer with contextual layers — speed- and
+weather-scaled wind, a blizzard howl, a low-flight runner hiss, gallop-scaled
+reindeer hoofbeats, distance-attenuated church bells, ice cracks over frozen
+lakes, tree snaps, boulder impact thuds and per-power activation motifs — with
+per-key throttles so rapid events never stack, and Master/Music/SFX volume
+sliders that persist. The menu became a centered card with a gold-gradient
+wordmark and device-aware onboarding (the old "keyboard required" claim is
+gone; touch players get gestures + dedicated BOOST/❄ buttons), the HUD gained
+text readouts (boost %, blast READY/countdown, hearts count) so nothing critical
+is colour-only, the game-over screen groups the run summary with a NEW RECORD
+badge and an obstacles-avoided stat, and settings gained an accessibility
+section: reduced screen shake / particles / flashing, larger UI, high-contrast
+HUD and control sensitivity. See **`POLISH_CHANGES.md`** for the full change
+log, test evidence and the three stale-fixture repairs.
+
 ## Commands
 
 ```bash
@@ -54,15 +70,15 @@ npm install        # install three@0.152.2 + vite (local dependency, no CDN)
 npm run dev        # dev server at http://localhost:5173
 npm run build      # production build into dist/
 npm run preview    # serve the production build (http://localhost:4173)
-npm test           # Node unit tests for the pure-logic modules (24 assertions)
+npm test           # Node unit tests for the pure-logic modules (27 assertions)
 ```
 
-The in-browser regression suite (CTEST, 66 cases) runs headlessly:
+The in-browser regression suite (CTEST, 74 cases) runs headlessly:
 
 ```
 npm run preview
 # then open  http://localhost:4173/?auto&god&ctest
-# console prints one line per case plus "CTEST SUMMARY pass=66 fail=0"
+# console prints one line per case plus "CTEST SUMMARY pass=74 fail=0"
 ```
 
 It can also run against the ES-module sources without a bundler, using the
@@ -71,7 +87,7 @@ source-served CTEST page (same pattern as the probe):
 ```
 node tests/serve.mjs 8123          # serves the project root at :8123
 # then:  pwsh -File tests/run-ctest.ps1 -Url http://localhost:8123/tests/ctest-page.html?auto&god&ctest -Tag run -Out <path>\ctest.txt
-# console prints one line per case plus "CTEST SUMMARY pass=66 fail=0"
+# console prints one line per case plus "CTEST SUMMARY pass=74 fail=0"
 ```
 
 The stability probe (25 scenarios: lifecycle, pause/resume, audio tail,
@@ -142,15 +158,17 @@ sleigh-run/
 │   │   ├── textures.js      soft-disc + glow sprite textures, aurora texture
 │   │   ├── particles.js     trail/spark/firework systems + aurora ribbon
 │   │   └── shockwave.js     expanding ring for nova/blast
-│   ├── audio/audio.js       WebAudio SFX, jingle BGM scheduler, wind bed, ducking
+│   ├── audio/audio.js       master/music/sfx buses, contextual beds + SFX,
+│   │                        jingle BGM scheduler, throttles, ducking/mixing
 │   ├── ui/
 │   │   ├── dom.js           element refs + listener bag (clean teardown)
 │   │   ├── hud.js           throttled HUD update
 │   │   ├── feedback.js      toast, damage flash, floating score popups
 │   │   ├── screens.js       start/over/pause overlays + end-screen stats
-│   │   └── settings.js      the five settings rows + persistence
+│   │   └── settings.js      settings rows (audio sliders, accessibility
+│   │                        toggles) + persistence
 │   ├── input/input.js       keyboard, blur/visibility guards, touch controls
-│   └── tests/ctest.js       the 52-case in-browser regression suite
+│   └── tests/ctest.js       the 74-case in-browser regression suite
 ├── tests/run.mjs            Node unit tests (utils, primitives, storage, spawner mix)
 ├── tests/serve.mjs          zero-dependency static server for headless probes
 ├── tests/probe.js           25-scenario stability probe (lifecycle + collisions)
@@ -210,17 +228,22 @@ of screens that previously required a click: `?pause` (open the pause overlay)
 and `?settings` (open the settings panel). They do nothing without the query
 string and change no gameplay.
 
+Two more **test-only** hooks came with the polish pass: `?touchui` (force the
+touch-control layout for visual checks) and `?a11y` (force larger UI +
+high-contrast HUD + reduced flashing). Both are inert without the query string.
+
 ## Verification performed
 
-- `npm test`: **22/22** Node assertions pass (utils incl. `approach`, collision
-  primitives, storage, FLIGHT/POWER_BALANCE sanity, the `AVA_SIZES`/`AVA_FLOWS`
-  variety-table invariants, spawner slice-mix distribution over 30 k slices at
-  both difficulty extremes).
-- CTEST in headless Chrome: **62/62 PASS** — the original 52 cases untouched +
-  10 avalanche defining-feature cases (warning escalation, size/flow variety,
-  runout→settle→cleanup, boulder bounce/rest, runout deposits, storm-gift
-  placement, side-terrain release, multiple flows, escape reward), no uncaught
-  errors.
+- `npm test`: **27/27** Node assertions pass (utils incl. `approach`, collision
+  primitives, storage incl. the polish-pass settings validation, FLIGHT/
+  POWER_BALANCE sanity, the `AVA_SIZES`/`AVA_FLOWS` variety-table invariants,
+  spawner slice-mix distribution over 30 k slices at both difficulty extremes).
+- CTEST in headless Chrome: **74/74 PASS** — the original cases plus the
+  avalanche defining-feature pack and the 8 polish-pass cases (settings
+  persistence, obstacles-avoided, HUD readouts, over-summary records,
+  device-aware onboarding, touch boost button, audio mixing buses, keyboard
+  events), no uncaught errors. Three stale lake-era fixtures were repaired
+  (see `POLISH_CHANGES.md` §9).
 - Stability probe (headless Chrome, source-served): **25/25 PASS** — loop guard,
   pause clock freeze, resume continuity, game-over idempotence, sound persistence,
   hint cleanup, BGM cancellation, restart cleanliness, and high-speed collision
@@ -244,6 +267,9 @@ string and change no gameplay.
 - Screenshots (1280×720, headless Chrome + SwiftShader): menu, gameplay HUD +
   sleigh + valley + presents, avalanche powder cloud mid-flow, pause overlay,
   settings panel, game-over screen — all render correctly (`.shots/`).
+  Polish pass (1600×900, `tests/shots/polish-2026-12-23/`): menu, settings,
+  in-game HUD, game over, pause, touch HUD (desktop + 500 px mobile) and the
+  larger-UI/high-contrast HUD.
 - `sleigh_game.html` verified byte-identical to `sleigh_game.backup.html`
   (SHA-256 `670CB469…34FC`); the original was never modified.
 

@@ -128,7 +128,9 @@ export function createWeather(game) {
 
   /* shipPos is the sleigh's world position (injected — weather never imports the player) */
   weather.updateSnow = function (dt, ts, gameT, shipPos) {
-    const cnt = Math.floor(weather.weatherCur.count * (game.state.quality >= 2 ? 1 : 0.6));
+    /* reduced particle effects (accessibility): falling snow thins with the flag */
+    const rpK = (game.settings && game.settings.reduceParticles) ? 0.6 : 1;
+    const cnt = Math.floor(weather.weatherCur.count * (game.state.quality >= 2 ? 1 : 0.6) * rpK);
     snowGeo.setDrawRange(0, cnt);
     /* avalanche dust: an active flow / rumbling warning thickens the falling
        snow a little on top of the regime opacity (bounded, no allocation) */
@@ -158,7 +160,8 @@ export function createWeather(game) {
   weather.updateGroundSnow = function (dt, ts, gameT, shipPos) {
     const wind = weather.weatherCur.wind;
     const qScale = game.state.quality >= 2 ? 1 : 0.6;
-    const cnt = Math.floor(clamp(wind * 62 + weather.weatherCur.count * 0.10, 0, GROUND_SNOW_N) * qScale);
+    const rpK = (game.settings && game.settings.reduceParticles) ? 0.6 : 1;
+    const cnt = Math.floor(clamp(wind * 62 + weather.weatherCur.count * 0.10, 0, GROUND_SNOW_N) * qScale * rpK);
     gsGeo.setDrawRange(0, cnt);
     gsMat.opacity = weather.weatherCur.snowOp * clamp((wind - 1.2) / 7, 0, 0.8);
     if (cnt <= 0) return;

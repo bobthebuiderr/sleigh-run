@@ -26,6 +26,10 @@ export function createParticles(game) {
     let cursor = 0;
     return {
       emit(x, y, z, vx, vy, vz, r, g, b, lifeS) {
+        /* reduced particle effects (accessibility, 2026-12-23): every emitter
+           thins uniformly — trails, sparks, fireworks and powder all scale
+           together, so the setting can never leave one system untouched */
+        if (game.settings && game.settings.reduceParticles && Math.random() > 0.45) return;
         const i = cursor; cursor = (cursor + 1) % cap;
         pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
         vel[i * 3] = vx; vel[i * 3 + 1] = vy; vel[i * 3 + 2] = vz;

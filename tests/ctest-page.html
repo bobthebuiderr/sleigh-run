@@ -12,73 +12,116 @@
 
 <div id="hud" class="hidden">
   <div class="panel" id="pTL">
+    <div class="hudLabel">Score</div>
     <div id="score">0</div>
-    <div class="sub"><span id="gifts">🎁 0</span> · <span id="time">0:00</span> · <span id="combo"></span></div>
-    <div id="comboBarWrap" class="hidden"><div id="comboBar"></div></div>
+    <div class="sub"><span id="gifts">🎁 0</span> · <span id="time">0:00</span></div>
+    <div id="comboLine" class="hidden"><span id="combo"></span>
+      <div id="comboBarWrap" class="hidden"><div id="comboBar"></div></div>
+    </div>
   </div>
   <div class="panel" id="pTR">
-    <div id="lives">❤️❤️❤️🤍🤍</div>
-    <div class="sub"><span id="speed">0</span> km/h · <span id="weather"></span> · <span id="dist">0 m</span></div>
+    <div id="lives" aria-label="lives">❤️❤️❤️🤍🤍</div>
+    <div class="sub" id="livesCount">3 / 5 hearts</div>
+    <div class="sub"><span id="speed">0</span> km/h · <span id="dist">0 m</span></div>
+    <div class="sub" id="weather"></div>
   </div>
   <div id="pBL">
-    <div id="boostWrap"><div id="boostFill"></div></div>
-    <span class="bl">BOOST — hold SHIFT</span>
-    <div id="blastWrap"><div id="blastFill"></div></div>
-    <span class="bl">FROST BLAST — press F</span>
+    <div class="meterRow">
+      <span class="bl">Boost</span>
+      <div id="boostWrap"><div id="boostFill"></div></div>
+      <span class="blval" id="boostVal">100%</span>
+    </div>
+    <div class="meterRow">
+      <span class="bl">Frost blast</span>
+      <div id="blastWrap"><div id="blastFill"></div></div>
+      <span class="blval" id="blastVal">Ready</span>
+    </div>
   </div>
   <div id="chips"></div>
-  <button id="touchPause" class="hidden" aria-label="pause">⏸</button>
+  <button id="touchPause" class="hidden" aria-label="Pause">⏸</button>
+  <button id="touchBoost" class="hidden touchBtn" aria-label="Boost — hold">BOOST</button>
+  <button id="touchBlast" class="hidden touchBtn" aria-label="Frost blast">❄</button>
 </div>
-<div id="msg"></div>
-<div id="hint" class="hidden">← → steer · ↑ ↓ climb / dive · SHIFT boost · F frost blast · P pause · M sound</div>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="hint" class="hidden"></div>
 
 <div id="startScreen">
   <div class="menuSnow" aria-hidden="true"></div>
   <div class="menuSnow s2" aria-hidden="true"></div>
-  <h1>❄ SLEIGH RUN ❄</h1>
-  <p class="tag">an infinite festive flight over moonlit mountains</p>
-  <div class="btnRow">
-    <button id="startBtn" class="big">START FLIGHT ❄</button>
-    <button id="settingsBtn">⚙ SETTINGS</button>
-    <button id="resetBestBtn">RESET BEST</button>
+  <div class="menuCard">
+    <h1><span class="flake" aria-hidden="true">❄</span> Sleigh Run <span class="flake" aria-hidden="true">❄</span></h1>
+    <div class="auroraRibbon" aria-hidden="true"></div>
+    <p class="tag">an infinite festive flight over moonlit mountains</p>
+    <div class="btnRow">
+      <button id="startBtn" class="big">Start Flight</button>
+      <button id="settingsBtn">Settings</button>
+      <button id="resetBestBtn">Reset best</button>
+    </div>
+    <p id="bestLine">Best flight: <span id="bestVal">0</span></p>
+    <div class="controls" id="controlsCard"></div>
+    <p class="goal" id="goalText"></p>
+    <p class="press" id="pressLine"></p>
   </div>
-  <p id="bestLine">Best: <span id="bestVal">0</span></p>
-  <p class="press">PRESS ENTER — or click — to fly</p>
 </div>
 
 <div id="overScreen" class="hidden">
-  <h1>GAME OVER</h1>
+  <div class="menuSnow" aria-hidden="true"></div>
+  <h1 class="overTitle">Flight Over</h1>
   <div id="overStats"></div>
   <p id="bestLine2"></p>
   <p id="lifetimeLine" class="tag"></p>
   <div class="btnRow">
-    <button id="retryBtn" class="big">FLY AGAIN ❄</button>
-    <button id="menuBtn">⌂ BACK TO MENU</button>
+    <button id="retryBtn" class="big">Fly Again</button>
+    <button id="menuBtn">Back to Menu</button>
   </div>
-  <p class="press">PRESS ENTER to fly again</p>
+  <p class="press">Press Enter to fly again</p>
 </div>
 
 <div id="pauseScreen" class="hidden">
-  <div>PAUSED</div>
+  <div class="pauseTitle">Paused</div>
   <div class="btnRow">
-    <button id="resumeBtn" class="big">▶ RESUME</button>
-    <button id="pauseSettingsBtn">⚙ SETTINGS</button>
-    <button id="quitBtn">⌂ QUIT TO MENU</button>
+    <button id="resumeBtn" class="big">Resume</button>
+    <button id="pauseSettingsBtn">Settings</button>
+    <button id="quitBtn">Quit to Menu</button>
   </div>
-  <p class="press">PRESS P to resume</p>
+  <p class="press">Press P to resume</p>
 </div>
 <div id="flash"></div>
 <div id="slowTint"></div>
 <div id="err"></div>
 <div id="heartPop">−1 ♥</div>
 <div id="settingsScrim" class="hidden"></div>
-<div id="settingsPanel">
-  <div class="srow stitle"><span>⚙ SETTINGS</span><button id="setClose">✕</button></div>
-  <div class="srow"><span>Sound</span><button id="setSound">ON</button></div>
-  <div class="srow"><span>Quality</span><button id="setQual">AUTO</button></div>
-  <div class="srow"><span>Weather</span><button id="setWeather">AUTO</button></div>
-  <div class="srow"><span>Hints</span><button id="setHints">ON</button></div>
-  <div class="srow"><span>Invert Y</span><button id="setInv">OFF</button></div>
+<div id="settingsPanel" role="dialog" aria-label="Settings" aria-modal="true">
+  <div class="srow stitle"><span>Settings</span><button id="setClose" aria-label="Close settings">✕</button></div>
+  <div class="sGroup">
+    <h3>Audio</h3>
+    <div class="srow"><span>Sound</span><button id="setSound">ON</button></div>
+    <div class="srow"><span>Master volume</span><input type="range" id="setMaster" min="0" max="100" step="5" aria-label="Master volume"></div>
+    <div class="srow"><span>Music</span><input type="range" id="setMusic" min="0" max="100" step="5" aria-label="Music volume"></div>
+    <div class="srow"><span>Sound effects</span><input type="range" id="setSfx" min="0" max="100" step="5" aria-label="Sound effects volume"></div>
+  </div>
+  <div class="sGroup">
+    <h3>Display</h3>
+    <div class="srow"><span>Graphics quality</span><button id="setQual">AUTO</button></div>
+    <div class="srow"><span>Weather</span><button id="setWeather">AUTO</button></div>
+  </div>
+  <div class="sGroup">
+    <h3>Accessibility</h3>
+    <div class="srow"><span>Reduced screen shake</span><button id="setShake">OFF</button></div>
+    <div class="srow"><span>Reduced particles</span><button id="setParticles">OFF</button></div>
+    <div class="srow"><span>Reduced flashing</span><button id="setFlash">OFF</button></div>
+    <div class="srow"><span>Larger UI</span><button id="setLargeUI">OFF</button></div>
+    <div class="srow"><span>High-contrast HUD</span><button id="setContrast">OFF</button></div>
+  </div>
+  <div class="sGroup">
+    <h3>Controls</h3>
+    <div class="srow"><span>Sensitivity <b id="setSensV">100%</b></span><input type="range" id="setSens" min="50" max="200" step="10" aria-label="Control sensitivity"></div>
+    <div class="srow"><span>Invert Y</span><button id="setInv">OFF</button></div>
+  </div>
+  <div class="sGroup">
+    <h3>General</h3>
+    <div class="srow"><span>Hints</span><button id="setHints">ON</button></div>
+  </div>
 </div>
 
 <script type="importmap">

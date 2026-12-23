@@ -1,26 +1,91 @@
 /* base.css — reset, layout, HUD panels, boost/blast meters, chips, messages.
-   Carved verbatim from the original single-file game (sleigh_game.html). */
+   2026-12-23 polish pass: design tokens (--ui scale for Larger UI), labelled
+   meters with text readouts (boost % / blast READY), touch control buttons,
+   high-contrast HUD mode and small-screen layout. Carved from the original
+   single-file game, then refined. */
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;overflow:hidden;touch-action:none;background:#0a1020;font-family:'Segoe UI',system-ui,sans-serif;color:#e8eefc}
+:root{
+  --night:#0a1020;
+  --panel:rgba(8,16,36,.55);
+  --panel-line:rgba(140,170,255,.25);
+  --gold:#ffd75e;
+  --ice:#9fd8ff;
+  --text:#e8eefc;
+  --muted:#aabbe0;
+  --ui:1;
+}
+body.large-ui{--ui:1.25}
+html,body{height:100%;overflow:hidden;touch-action:none;background:var(--night);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--text)}
 canvas{display:block;position:fixed;inset:0}
 .hidden{display:none!important}
-.panel{position:fixed;background:rgba(8,16,36,.55);border:1px solid rgba(140,170,255,.25);border-radius:12px;padding:10px 16px;backdrop-filter:blur(6px);z-index:10}
+button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+
+/* ---------- HUD ---------- */
+.panel{position:fixed;background:var(--panel);border:1px solid var(--panel-line);border-radius:12px;padding:calc(10px*var(--ui)) calc(16px*var(--ui));backdrop-filter:blur(6px);z-index:10}
 #pTL{top:14px;left:14px}
-#score{font-size:30px;font-weight:700;color:#ffd75e;text-shadow:0 0 12px rgba(255,215,94,.35)}
-.sub{font-size:13px;color:#aabbe0;margin-top:2px}
+.hudLabel{font-size:calc(10px*var(--ui));letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+#score{font-size:calc(30px*var(--ui));font-weight:700;color:var(--gold);text-shadow:0 0 12px rgba(255,215,94,.35);font-variant-numeric:tabular-nums;line-height:1.1}
+.sub{font-size:calc(13px*var(--ui));color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 #combo{color:#7cfc9a;font-weight:700}
+#comboLine{display:flex;flex-direction:column;gap:4px;margin-top:5px}
+#comboBarWrap{width:calc(130px*var(--ui));height:5px;background:rgba(8,16,36,.6);border:1px solid var(--panel-line);border-radius:4px;overflow:hidden}
+#comboBar{height:100%;width:0;background:linear-gradient(90deg,#7cfc9a,var(--gold))}
 #pTR{top:14px;right:14px;text-align:right}
-#lives{font-size:20px;letter-spacing:2px}
-#pBL{position:fixed;left:14px;bottom:14px;z-index:10}
-#boostWrap{width:220px;height:12px;background:rgba(8,16,36,.6);border:1px solid rgba(140,170,255,.3);border-radius:8px;overflow:hidden}
+#lives{font-size:calc(20px*var(--ui));letter-spacing:2px}
+#livesCount{font-size:calc(11px*var(--ui));color:var(--muted)}
+#pBL{position:fixed;left:14px;bottom:14px;z-index:10;display:flex;flex-direction:column;gap:8px}
+.meterRow{display:flex;align-items:center;gap:8px}
+#boostWrap,#blastWrap{width:calc(200px*var(--ui));height:calc(12px*var(--ui));background:rgba(8,16,36,.6);border:1px solid rgba(140,170,255,.3);border-radius:8px;overflow:hidden}
 #boostFill{height:100%;width:100%;background:linear-gradient(90deg,#4dd0ff,#8f6bff)}
-#blastWrap{width:220px;height:12px;background:rgba(8,16,36,.6);border:1px solid rgba(140,170,255,.3);border-radius:8px;overflow:hidden;margin-top:8px}
 #blastFill{height:100%;width:100%;background:linear-gradient(90deg,#9fd8ff,#59d7ff)}
-.bl{font-size:11px;color:#8fa3c7;letter-spacing:1px}
-#chips{position:fixed;right:14px;bottom:14px;z-index:10;display:flex;gap:8px}
-#chips span{background:rgba(8,16,36,.6);border:1px solid rgba(140,170,255,.3);padding:6px 10px;border-radius:10px;font-size:13px}
-#msg{position:fixed;top:70px;left:50%;transform:translateX(-50%);font-size:18px;color:#ffe9b0;opacity:0;transition:opacity .4s;z-index:25;text-shadow:0 2px 8px #000}
-#hint{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);font-size:13px;color:#9fb2d8;background:rgba(8,16,36,.5);padding:8px 14px;border-radius:10px;z-index:11}
-#comboBarWrap{width:130px;height:5px;background:rgba(8,16,36,.6);border:1px solid rgba(140,170,255,.25);border-radius:4px;margin-top:5px;overflow:hidden}
-#comboBar{height:100%;width:0;background:linear-gradient(90deg,#7cfc9a,#ffd75e)}
-#touchPause{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:11;font-family:inherit;font-size:15px;padding:5px 14px;border-radius:10px;border:1px solid rgba(140,170,255,.35);background:rgba(10,20,44,.7);color:#dfe8ff;cursor:pointer}
+.bl{font-size:calc(11px*var(--ui));color:var(--muted);letter-spacing:1px;width:calc(72px*var(--ui));text-transform:uppercase;flex:none}
+.blval{font-size:calc(11px*var(--ui));color:var(--ice);width:calc(44px*var(--ui));text-align:right;font-variant-numeric:tabular-nums;flex:none}
+#chips{position:fixed;right:14px;bottom:14px;z-index:10;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:42vw}
+#chips span{background:var(--panel);border:1px solid rgba(140,170,255,.3);padding:6px 10px;border-radius:10px;font-size:calc(13px*var(--ui));backdrop-filter:blur(4px)}
+#msg{position:fixed;top:70px;left:50%;transform:translateX(-50%);font-size:calc(18px*var(--ui));color:#ffe9b0;opacity:0;transition:opacity .4s;z-index:25;text-shadow:0 2px 8px #000;max-width:88vw;text-align:center}
+#hint{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);font-size:calc(13px*var(--ui));color:#9fb2d8;background:var(--panel);padding:8px 14px;border-radius:10px;z-index:11;max-width:92vw;text-align:center;backdrop-filter:blur(4px)}
+
+/* ---------- touch controls (shown on pointer:coarse devices) ---------- */
+#touchPause{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:11;font-family:inherit;font-size:15px;padding:6px 16px;border-radius:10px;border:1px solid rgba(140,170,255,.35);background:rgba(10,20,44,.7);color:#dfe8ff;cursor:pointer;min-height:36px}
+.touchBtn{position:fixed;z-index:11;font-family:inherit;font-weight:700;color:#ffe9b0;border-radius:50%;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,rgba(60,80,140,.75),rgba(12,22,48,.85));
+  border:2px solid rgba(160,190,255,.5);box-shadow:0 4px 14px rgba(0,0,0,.45);
+  display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+.touchBtn:active{background:radial-gradient(circle at 35% 30%,rgba(90,120,200,.85),rgba(20,34,70,.9));border-color:var(--ice)}
+#touchBoost{right:16px;bottom:16px;width:78px;height:78px;font-size:14px;letter-spacing:1px}
+#touchBlast{right:106px;bottom:26px;width:62px;height:62px;font-size:22px;color:var(--ice)}
+/* touch layout: chips move under the top-right panel so the bottom-right
+   corner stays free for the BOOST / ❄ buttons */
+body.touch-ui #chips{top:118px;bottom:auto;right:14px;flex-direction:column;align-items:flex-end;max-width:38vw}
+
+/* ---------- high-contrast HUD (accessibility) ---------- */
+body.high-contrast .panel,body.high-contrast #chips span,body.high-contrast #hint{background:rgba(3,7,18,.92);border-color:rgba(200,222,255,.7);backdrop-filter:none}
+body.high-contrast .sub,body.high-contrast .bl,body.high-contrast .hudLabel{color:#e6eeff}
+body.high-contrast #score{text-shadow:none}
+body.high-contrast #msg{color:#fff;text-shadow:0 0 6px #000,0 2px 8px #000}
+body.high-contrast #chips span{color:#fff}
+
+/* ---------- small screens ---------- */
+@media (max-width:700px){
+  #score{font-size:calc(22px*var(--ui))}
+  #boostWrap,#blastWrap{width:calc(140px*var(--ui))}
+  .bl{width:calc(58px*var(--ui));font-size:calc(10px*var(--ui))}
+  .blval{width:calc(38px*var(--ui));font-size:calc(10px*var(--ui))}
+  #chips{max-width:52vw}
+  #chips span{font-size:calc(11px*var(--ui));padding:4px 8px}
+  #msg{top:60px;font-size:calc(15px*var(--ui))}
+  /* panels must survive narrow viewports: cap the width and let the sub-lines
+     wrap instead of running off the edge */
+  #pTL,#pTR{max-width:46vw}
+  #pTL .sub,#pTR .sub{white-space:normal;overflow-wrap:break-word}
+  #lives{font-size:calc(16px*var(--ui));letter-spacing:1px}
+  #livesCount{font-size:calc(10px*var(--ui))}
+  #touchBoost{right:12px;bottom:12px;width:68px;height:68px;font-size:12px}
+  #touchBlast{right:92px;bottom:20px;width:56px;height:56px;font-size:19px}
+  body.touch-ui #chips{max-width:44vw}
+}
+@media (max-height:460px){
+  #pTL,#pTR{padding:6px 10px}
+  #score{font-size:calc(18px*var(--ui))}
+  #lives{font-size:calc(15px*var(--ui))}
+}

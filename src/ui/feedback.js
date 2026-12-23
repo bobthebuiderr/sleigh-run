@@ -24,9 +24,11 @@ export function createFeedback(game) {
     el.classList.add('show');
   };
 
-  /* red screen-edge vignette; crashes hold it longer so the hit reads */
+  /* red screen-edge vignette; crashes hold it longer so the hit reads.
+     Reduced flashing (accessibility, 2026-12-23) keeps the vignette as a gentle
+     wash — the hit still reads, the full-screen flash does not. */
   fb.flash = function (ms) {
-    dom.flashEl.style.opacity = 0.6;
+    dom.flashEl.style.opacity = game.settings.reduceFlashing ? 0.22 : 0.6;
     clearTimeout(fb.flashT);
     fb.flashT = setTimeout(() => { dom.flashEl.style.opacity = 0; }, ms || 100);
   };

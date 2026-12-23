@@ -34,8 +34,8 @@ export function createPowerups(game) {
     } else {
       state.lives = Math.min(B.lifeMax, state.lives + 1);
     }
-    /* activation feedback: chime + toast + colour burst at the sleigh */
-    game.audio.sfx.power();
+    /* activation feedback: per-power motif + toast + colour burst at the sleigh */
+    game.audio.sfx.power(def.id);
     game.feedback.toast(def.icon + ' ' + def.label + '!');
     const p = game.sleigh.shipGroup.position;
     game.fx.burstAt(p, def.color, 18, 9);
@@ -109,7 +109,7 @@ export function createPowerups(game) {
     powerups.shatterAround(p.x, p.y, p.z, POWER_BALANCE.blastR);
     game.shockwave.trigger(p, POWER_BALANCE.blastR - 2);
     state.shake = Math.max(state.shake, 0.55);
-    game.audio.sfx.nova();
+    game.audio.sfx.blast();
     game.feedback.toast('❄️ FROST BLAST!');
   };
 

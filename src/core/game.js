@@ -42,7 +42,14 @@ export class Game {
     this.dom = grabDom();
     this.lis = createListenerBag();
     this.state = createState();
-    this.settings = { sound: true, quality: 'auto', weather: 'auto', hints: true, invertY: false };
+    /* 2026-12-23 polish pass: audio mixing sliders, control sensitivity and the
+       accessibility flags join the persisted settings (storage.js validates all). */
+    this.settings = {
+      sound: true, quality: 'auto', weather: 'auto', hints: true, invertY: false,
+      master: 70, music: 70, sfx: 80, sensitivity: 1,
+      reduceShake: false, reduceParticles: false, reduceFlashing: false,
+      largeUI: false, highContrast: false,
+    };
     this.gameT = 0;
     this.godMode = false;
     this.camFree = false;
@@ -166,6 +173,21 @@ export class Game {
     this.settingsUI.setSound(this.settings.sound);
     this.settingsUI.refreshLabels();
     this.applyQuality();
+    this.applySettings();
+  }
+
+  /* 2026-12-23 polish pass: one place applies every setting's side effects —
+     audio bus levels and the accessibility body classes (large UI /
+     high-contrast HUD / reduced flashing). Called on boot and after every
+     settings change, so persistence and live behaviour never diverge. */
+  applySettings() {
+    const s = this.settings;
+    this.audio.setVolumes(s.master, s.music, s.sfx);
+    const b = document.body.classList;
+    b.toggle('large-ui', !!s.largeUI);
+    b.toggle('high-contrast', !!s.highContrast);
+    b.toggle('reduce-flash', !!s.reduceFlashing);
+    this.hud.markDirty();
   }
 
   /* the takeoff hint is a temporary run effect: it must never linger over the
@@ -237,7 +259,7 @@ export class Game {
     this.boostHeld.clear(); state.boosting = false;
     state.magnetT = 0; state.shieldT = 0; state.slowT = 0; state.ghostT = 0; state.x2T = 0; state.blastCD = 0;
     state.boostCut = false; state.boostGlide = false; state.boostSurge = 0;
-    state.obHits = 0;
+    state.obHits = 0; state.obAvoided = 0;
     state.avNearT = 0; state.avNeed = rand(2.2, 3.8); state.avCooldown = 0; state.avWarned = false; state.avForce = false;
     state.avWarnLvl = 0; state.avaLastSize = ''; state.avaLastFlow = ''; state.avaInZone = false;
     state.avaHits = 0; state.avaSpawned = 0; state.avaRolled = 0; state.townHits = 0;
@@ -311,7 +333,7 @@ export class Game {
     this.dom.hud.classList.remove('hidden');
     if (this.settings.hints) {
       this.dom.hintEl.textContent = TOUCH_DEVICE
-        ? 'drag to steer · hold to boost · tap = frost blast · ⏸ = pause'
+        ? 'drag to steer · hold BOOST or the BOOST button · tap ❄ for frost blast · ⏸ pause'
         : '← → steer · ↑ ↓ climb / dive · SHIFT boost · F frost blast · P pause · M sound';
       this.dom.hintEl.classList.remove('hidden');
       clearTimeout(this.hintTimer);
@@ -332,12 +354,15 @@ export class Game {
     const lt = loadLifetime();
     lt.runs++; lt.gifts += state.giftCount; lt.dist += Math.floor(state.distance);
     saveLifetime(lt);
-    this.screens.renderOverStats(state);
-    this.dom.bestLine2.textContent = isBest ? '🌟 NEW RECORD! 🌟' : 'Best: ' + Math.max(best, total);
-    this.dom.lifetimeLine.textContent = 'Lifetime: ' + lt.runs + ' runs · ' + lt.gifts + ' gifts · ' + (lt.dist >= 1000 ? (lt.dist / 1000).toFixed(1) + ' km' : lt.dist + ' m');
+    this.screens.renderOverStats(state, { isBest: isBest, best: Math.max(best, total), total: total });
+    /* the hero badge already announces a record — don't say it twice */
+    this.dom.bestLine2.textContent = isBest ? '' : 'Best: ' + Math.max(best, total);
+    this.dom.bestLine2.style.display = isBest ? 'none' : '';
+    this.dom.lifetimeLine.textContent = 'Lifetime: ' + lt.runs + (lt.runs === 1 ? ' run' : ' runs') + ' · ' + lt.gifts + ' gifts · ' + (lt.dist >= 1000 ? (lt.dist / 1000).toFixed(1) + ' km' : lt.dist + ' m');
     this.dom.overScreen.classList.remove('hidden');
     this.dom.hud.classList.add('hidden');
     this.hideHint();
+    this.screens.focusOver();
     this.audio.stopBgm();
     /* the run is over: silence the avalanche rumble bed and release any
        fog pull / dust thickening the moment the flight ends */
@@ -361,6 +386,7 @@ export class Game {
     this.dom.pauseScreen.classList.add('hidden');
     this.screens.closeSettings();
     this.hideHint();
+    this.screens.focusStart();
     this.hud.markDirty();
   }
 
@@ -369,6 +395,7 @@ export class Game {
       this.state.mode = 'paused';
       this.dom.pauseScreen.classList.remove('hidden');
       this.hideHint();
+      this.screens.focusPause();
       this.audio.stopBgm();
       this.audio.duckMaster(true);
     } else if (this.state.mode === 'paused') {
@@ -392,16 +419,20 @@ export class Game {
     this.shipPZ = this.sleigh.shipGroup.position.z;
     const ts = (state.slowT > 0) ? 0.45 : 1;
     if (!attract) state.elapsed += dt;   // menu idle must not age difficulty/attract speed
-    /* F12: press-and-hold without dragging = boost */
+    /* F12: press-and-hold without dragging = boost; the dedicated touch BOOST
+       button (2026-12-23) holds boost alongside a steering drag */
     if (this.touch.active && this.touch.mode === '' && !this.touch.boost && state.mode === 'playing' && performance.now() - this.touch.downT > 250) this.touch.boost = true;
-    const boostIn = this.keys.boost || this.touch.boost;
+    const boostIn = this.keys.boost || this.touch.boost || this.touch.boostBtn;
 
     let ix = 0, iy = 0;
     if (!attract) {
-      ix = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
-      iy = (this.keys.up ? 1 : 0) - (this.keys.down ? 1 : 0);
+      /* control sensitivity (accessibility, 2026-12-23): keyboard and touch
+         steering scale together from one setting (0.5–2.0) */
+      const sens = this.settings.sensitivity || 1;
+      ix = ((this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0)) * sens;
+      iy = ((this.keys.up ? 1 : 0) - (this.keys.down ? 1 : 0)) * sens;
       if (this.settings.invertY) iy = -iy;
-      if (this.touch.active && this.touch.mode === 'drag') { ix = this.touch.steerX; iy = this.touch.steerY; }   // F12 drag steer
+      if (this.touch.active && this.touch.mode === 'drag') { ix = this.touch.steerX * sens; iy = this.touch.steerY * sens; }   // F12 drag steer
     } else {
       ix = Math.sin(state.elapsed * 0.5) * 0.4;
       iy = Math.sin(state.elapsed * 0.8) * 0.3;
@@ -556,7 +587,11 @@ export class Game {
         state.bellT = 1.5;
         for (const t of this.terrain.towns) {
           if (t.bellPos && Math.abs(t.z - sg.position.z) < 150 && Math.abs(t.x - sg.position.x) < 90) {
-            this.audio.sfx.bell();
+            /* village ambience (2026-12-23): the church bell attenuates with
+               distance from the steeple, plus a faint sleigh-bell sparkle */
+            const dBell = Math.max(Math.abs(t.z - sg.position.z), Math.abs(t.x - sg.position.x));
+            this.audio.sfx.bell(clamp(1 - dBell / 170, 0.25, 1));
+            this.audio.sfx.villageSparkle();
             state.bellT = rand(10, 18);
             break;
           }
@@ -621,6 +656,7 @@ export class Game {
             f.t2 = (f.t2 || 0) + dt;
             if (Math.abs(o.mesh.rotation.z) > 1.25 || f.t2 > 2.2) {
               o.active = false; o.mesh.visible = false;
+              this.audio.sfx.treeSnap();          // the pine snaps as it breaks up
               this.fx.burstAt(o.mesh.position, 0xeef5ff, 20, 11);
               continue;
             }
@@ -630,6 +666,7 @@ export class Game {
             const h = this.terrain.heightAt(o.mesh.position.x, o.mesh.position.z);
             if (o.mesh.position.y < h + 0.8) {
               o.active = false; o.mesh.visible = false;
+              this.audio.sfx.crack();             // icicle shatters on the snow
               this.fx.burstAt(o.mesh.position, 0xeef5ff, 20, 11);
               continue;
             }
@@ -721,6 +758,9 @@ export class Game {
           this.audio.sfx.skim();
         }
       } else state.skimT = 0;
+      /* contextual audio (2026-12-23): ice cracks under the runners when the
+         skimmer crosses a frozen lake low — throttled inside the audio module */
+      if (alt < 9 && this.terrain.lakeAt(px, pz) > 0.5) this.audio.sfx.iceCrack();
       /* F4: village fly-through — enter and exit a settlement intact */
       let inT = null;
       for (const t of this.terrain.towns) { if (this.terrain.inTownEllipse(px, pz, t, 0)) { inT = t; break; } }
@@ -871,7 +911,9 @@ export class Game {
     this.shockwave.update(dt);
 
     /* camera */
-    updateCamera(this.camera, dt, state, px, py, pz, this.camFree);
+    /* reduced screen shake (accessibility): the impact shake AND the FOV kicks
+       are scaled down together so motion-sensitive players get a calmer ride */
+    updateCamera(this.camera, dt, state, px, py, pz, this.camFree, this.settings.reduceShake ? 0.25 : 1);
 
     this.hud.update(dt);
     if (window.__diagLog && this.gameT > 0.05 && !window.__diagLogged) {
@@ -903,7 +945,8 @@ export class Game {
       this.sky.follow(this.sleigh.shipGroup.position);
     }
     this.feedback.updatePopups(dt);      // F2 popups animate in every mode
-    this.audio.updateWind();             // F11 wind loop scales with speed
+    this.audio.updateWind();             // F11 wind loop scales with speed + weather
+    this.audio.updateHoofbeats();        // reindeer stride thuds (throttled)
     this.renderer.render(this.scene, this.camera);
     /* ?perf: real-time frame stats (draw calls / triangles / fps EMA) every 5 s
      * of rendered frames — used by the headless performance check */

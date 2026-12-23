@@ -1,45 +1,98 @@
 /* screens.css — start / game-over / pause overlays, settings panel, menu snow,
-   buttons and animations. Carved verbatim from the original single-file game. */
-#startScreen,#overScreen,#pauseScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(5,10,25,.55);backdrop-filter:blur(4px);text-align:center;cursor:pointer}
-#startScreen h1,#overScreen h1{font-size:52px;color:#ffd75e;text-shadow:0 0 24px rgba(255,215,94,.4);letter-spacing:3px}
-.tag{color:#aabbe0}
-.controls{display:grid;grid-template-columns:auto auto;gap:6px 18px;font-size:14px;color:#cdd9f2;background:rgba(8,16,36,.5);padding:14px 22px;border-radius:12px;border:1px solid rgba(140,170,255,.25);text-align:left;width:460px}
-.controls b{color:#ffd75e}
-/* menu copy sits over bright snow: dark panel + shadow keep contrast */
-/* one shared column width keeps grid / description / pills tidy */
-.goal{font-size:14px;color:#cdd9f2;width:460px;max-width:460px;line-height:1.55;background:rgba(8,16,36,.6);padding:10px 16px;border-radius:10px;border:1px solid rgba(140,170,255,.2);text-shadow:0 1px 4px rgba(0,0,0,.7)}
-/* Best + press-prompt get the same dark pill treatment as the description */
-#bestLine{color:#9dffb9;font-size:15px;display:inline-block;background:rgba(0,0,0,.5);padding:4px 14px;border-radius:10px;text-shadow:0 1px 5px rgba(0,0,0,.8)}
-.press{font-size:17px;color:#ffffff;display:inline-block;background:rgba(0,0,0,.5);padding:5px 16px;border-radius:10px;text-shadow:0 1px 6px rgba(0,0,0,.85);animation:pulse 1.6s ease-in-out infinite}
-.tag{text-shadow:0 1px 5px rgba(0,0,0,.8)}
+   buttons and animations. 2026-12-23 polish pass: a centered menu card with a
+   gold-gradient title and aurora ribbon, device-aware controls card, a grouped
+   game-over summary with a NEW RECORD badge, and a scrollable sectioned
+   settings panel with volume/sensitivity sliders. Larger-UI scaling,
+   high-contrast and reduced-motion (body.reduce-flash + OS preference) are
+   handled here. Carved from the original single-file game, then refined. */
+
+/* ---------- overlays ---------- */
+#startScreen,#overScreen,#pauseScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(5,10,25,.55);backdrop-filter:blur(4px);text-align:center;cursor:pointer;padding:16px;overflow-y:auto}
+#overScreen{background:rgba(5,10,25,.62)}
+
+/* ---------- menu card ---------- */
+.menuCard{display:flex;flex-direction:column;align-items:center;gap:14px;background:rgba(8,16,36,.45);border:1px solid rgba(140,170,255,.18);border-radius:18px;padding:calc(26px*var(--ui)) calc(30px*var(--ui));max-width:600px;backdrop-filter:blur(8px);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#startScreen h1{font-size:clamp(26px,4.6vw,44px);font-weight:800;text-transform:uppercase;letter-spacing:.12em;line-height:1.15;white-space:nowrap;
+  background:linear-gradient(180deg,#ffefc2,#ffd75e 55%,#e8b34b);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(255,215,94,.35)) drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+#startScreen h1 .flake{font-size:.55em;vertical-align:.28em;color:var(--ice);-webkit-text-fill-color:var(--ice);filter:drop-shadow(0 0 8px rgba(159,216,255,.6))}
+.auroraRibbon{width:min(260px,60vw);height:4px;border-radius:2px;opacity:.95;
+  background:linear-gradient(90deg,rgba(124,252,154,0),#7cfc9a 30%,#4dd0ff 55%,#8f6bff 75%,rgba(143,107,255,0));
+  background-size:200% 100%;animation:ribbonSweep 5s ease-in-out infinite;box-shadow:0 0 10px rgba(100,220,180,.35)}
+@keyframes ribbonSweep{0%,100%{background-position:0% 0}50%{background-position:100% 0}}
+.tag{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:calc(15px*var(--ui));color:#bcd0f2;text-shadow:0 1px 5px rgba(0,0,0,.8);letter-spacing:.04em}
+
+/* ---------- buttons ---------- */
+.btnRow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btnRow button{font-family:inherit;font-size:calc(15px*var(--ui));font-weight:600;padding:11px 20px;min-height:44px;border-radius:12px;border:1px solid rgba(140,170,255,.4);background:rgba(10,20,44,.72);color:#dfe8ff;cursor:pointer;transition:background .18s,box-shadow .18s,border-color .18s;letter-spacing:.03em}
+.btnRow button:hover{background:rgba(30,50,90,.85);border-color:rgba(170,200,255,.6);box-shadow:0 0 14px rgba(120,170,255,.3)}
+.btnRow button:active{transform:translateY(1px)}
+.btnRow button.big{background:linear-gradient(135deg,#d43a42,#8f1f26);border-color:#e8b34b;color:#ffe9b0;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:13px 30px}
+.btnRow button.big:hover{box-shadow:0 0 22px rgba(255,140,90,.5);border-color:#ffd75e}
+
+/* ---------- menu info pills ---------- */
+#bestLine{color:#9dffb9;font-size:calc(15px*var(--ui));display:inline-block;background:rgba(0,0,0,.5);padding:5px 16px;border-radius:10px;text-shadow:0 1px 5px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+.controls{display:flex;flex-direction:column;gap:7px;font-size:calc(14px*var(--ui));color:#cdd9f2;background:rgba(8,16,36,.55);padding:14px 20px;border-radius:12px;border:1px solid rgba(140,170,255,.25);width:min(440px,88vw);text-align:left}
+.controls .ck{display:flex;justify-content:space-between;gap:18px;align-items:baseline}
+.controls .ck b{color:var(--gold);font-weight:700;white-space:nowrap}
+.controls .ck span{color:#cdd9f2;text-align:right}
+.goal{font-size:calc(14px*var(--ui));color:#cdd9f2;width:min(440px,88vw);line-height:1.55;background:rgba(8,16,36,.6);padding:10px 16px;border-radius:10px;border:1px solid rgba(140,170,255,.2);text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.press{font-size:calc(16px*var(--ui));color:#ffffff;display:inline-block;background:rgba(0,0,0,.5);padding:6px 18px;border-radius:10px;text-shadow:0 1px 6px rgba(0,0,0,.85);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
-#overStats{display:flex;flex-direction:column;gap:6px;min-width:330px}
-#overStats .row{display:flex;justify-content:space-between;gap:40px;font-size:15px;color:#cdd9f2;border-bottom:1px solid rgba(140,170,255,.15);padding:6px 2px}
-#overStats .total{font-size:20px;color:#ffd75e;border-bottom:none}
-#bestLine2{color:#7cfc9a;font-size:16px}
-#pauseScreen{font-size:26px;color:#e8eefc;letter-spacing:2px}
+
+/* ---------- game over ---------- */
+.overTitle{font-size:clamp(30px,5vw,44px);font-weight:800;text-transform:uppercase;letter-spacing:.2em;color:#dfeaff;text-shadow:0 0 22px rgba(159,216,255,.45),0 2px 8px rgba(0,0,0,.7)}
+#overStats{display:flex;flex-direction:column;gap:12px;width:min(430px,92vw)}
+.scoreHero{display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(8,16,36,.6);border:1px solid rgba(255,215,94,.35);border-radius:14px;padding:14px 18px}
+.scoreHero .shLabel{font-size:calc(11px*var(--ui));letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.scoreHero .shVal{font-size:calc(42px*var(--ui));font-weight:800;color:var(--gold);text-shadow:0 0 18px rgba(255,215,94,.4);font-variant-numeric:tabular-nums;line-height:1.1}
+.recordBadge{font-size:calc(13px*var(--ui));font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(135deg,#ffd75e,#e8b34b);color:#3a2a05;padding:4px 14px;border-radius:999px;box-shadow:0 0 16px rgba(255,215,94,.45)}
+.statGroup{background:rgba(8,16,36,.55);border:1px solid rgba(140,170,255,.22);border-radius:12px;padding:10px 16px 12px;text-align:left}
+.statGroup h3{font-size:calc(11px*var(--ui));letter-spacing:2px;text-transform:uppercase;color:var(--ice);border-bottom:1px solid rgba(140,170,255,.25);padding-bottom:6px;margin-bottom:6px;font-weight:700}
+#overStats .row{display:flex;justify-content:space-between;gap:24px;font-size:calc(14px*var(--ui));color:#cdd9f2;padding:5px 2px;border-bottom:1px solid rgba(140,170,255,.12)}
+#overStats .row:last-child{border-bottom:none}
+#overStats .row b{color:#eef3ff;font-variant-numeric:tabular-nums}
+#bestLine2{color:#7cfc9a;font-size:calc(16px*var(--ui));background:rgba(0,0,0,.45);padding:5px 16px;border-radius:10px}
+
+/* ---------- pause ---------- */
+.pauseTitle{font-size:calc(30px*var(--ui));color:#e8eefc;letter-spacing:.25em;text-transform:uppercase;text-shadow:0 0 18px rgba(159,216,255,.4),0 2px 8px rgba(0,0,0,.7)}
+#pauseScreen{background:rgba(5,10,25,.6)}
+
+/* ---------- menu snow ---------- */
 .menuSnow{position:absolute;inset:0;pointer-events:none;opacity:.7;
  background-image:radial-gradient(circle at 20% 30%,#fff 1.5px,transparent 2px),radial-gradient(circle at 60% 70%,#fff 1px,transparent 2px),radial-gradient(circle at 80% 20%,#fff 1.2px,transparent 2px),radial-gradient(circle at 40% 85%,#fff 1px,transparent 2px);
  background-size:220px 220px,160px 160px,300px 300px,120px 120px;
- animation:snowfall 9s linear infinite;}
-.menuSnow.s2{opacity:.4;animation-duration:14s;filter:blur(1px);}
+ animation:snowfall 9s linear infinite}
+.menuSnow.s2{opacity:.4;animation-duration:14s;filter:blur(1px)}
 @keyframes snowfall{from{background-position:0 0,0 0,0 0,0 0}to{background-position:0 220px,0 160px,0 300px,0 120px}}
-#startScreen h1{animation:glowPulse 2.6s ease-in-out infinite}
-@keyframes glowPulse{0%,100%{text-shadow:0 0 18px rgba(255,215,94,.35)}50%{text-shadow:0 0 34px rgba(255,215,94,.75),0 0 60px rgba(120,200,255,.35)}}
-.btnRow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.btnRow button{font-family:inherit;font-size:15px;padding:10px 18px;border-radius:10px;border:1px solid rgba(140,170,255,.35);background:rgba(10,20,44,.7);color:#dfe8ff;cursor:pointer;transition:all .2s}
-.btnRow button:hover{background:rgba(30,50,90,.8);box-shadow:0 0 14px rgba(120,170,255,.35)}
-.btnRow button.big{background:linear-gradient(135deg,#c22b33,#8f1f26);border-color:#e8b34b;color:#ffe9b0;font-weight:700;letter-spacing:1px}
-.btnRow button.big:hover{box-shadow:0 0 22px rgba(255,120,90,.5)}
-/* settings modal: scrim + dimmed background so the overlap with menu buttons
-   reads as an intentional modal, not a layout bug */
+
+/* ---------- settings panel ---------- */
 #settingsScrim{position:fixed;inset:0;z-index:21;background:rgba(4,8,20,.55)}
-body.settings-open #startScreen,body.settings-open #pauseScreen{filter:brightness(.55)}
-#settingsPanel{display:none;position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:22;flex-direction:column;gap:8px;background:rgba(8,16,36,.96);border:1px solid rgba(180,200,255,.45);border-radius:12px;padding:12px 18px;min-width:300px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+body.settings-open #startScreen,body.settings-open #pauseScreen,body.settings-open #overScreen{filter:brightness(.55)}
+#settingsPanel{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:22;flex-direction:column;gap:10px;background:rgba(8,16,36,.97);border:1px solid rgba(180,200,255,.45);border-radius:14px;padding:14px 18px;min-width:min(360px,92vw);max-width:92vw;max-height:86vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.65);cursor:default}
 #settingsPanel.open{display:flex}
-.srow{display:flex;justify-content:space-between;align-items:center;gap:24px;font-size:14px;color:#cdd9f2}
-.stitle{border-bottom:1px solid rgba(180,200,255,.35);padding-bottom:8px;margin-bottom:2px;font-weight:700;color:#ffd75e;letter-spacing:1px}
-.stitle button{font-size:22px;line-height:1;padding:2px 12px;border-radius:8px;color:#ffd75e;border-color:rgba(180,200,255,.5)}
+.sGroup{display:flex;flex-direction:column;gap:6px}
+.sGroup h3{font-size:calc(11px*var(--ui));letter-spacing:2px;text-transform:uppercase;color:var(--ice);border-bottom:1px solid rgba(140,170,255,.3);padding-bottom:5px;margin-top:4px;font-weight:700}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:calc(14px*var(--ui));color:#cdd9f2;min-height:32px}
+.srow b{color:var(--gold);font-variant-numeric:tabular-nums}
+.stitle{border-bottom:1px solid rgba(180,200,255,.35);padding-bottom:8px;font-weight:700;color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:calc(15px*var(--ui))}
+.stitle button{font-size:20px;line-height:1;padding:4px 12px;border-radius:8px;color:var(--gold);border-color:rgba(180,200,255,.5);background:transparent;border-width:1px;border-style:solid;cursor:pointer}
 .stitle button:hover{background:rgba(255,255,255,.15);color:#fff}
-.srow button{font-family:inherit;font-size:13px;padding:5px 14px;border-radius:8px;border:1px solid rgba(140,170,255,.35);background:rgba(10,20,44,.7);color:#ffd75e;cursor:pointer}
+.srow button{font-family:inherit;font-size:calc(13px*var(--ui));font-weight:600;padding:6px 14px;min-height:32px;min-width:64px;border-radius:8px;border:1px solid rgba(140,170,255,.35);background:rgba(10,20,44,.7);color:var(--gold);cursor:pointer}
 .srow button:hover{background:rgba(30,50,90,.8)}
+.srow input[type=range]{width:calc(150px*var(--ui));accent-color:var(--gold);cursor:pointer}
+
+/* high-contrast settings */
+body.high-contrast #settingsPanel{background:rgba(3,7,18,.98);border-color:rgba(210,230,255,.75)}
+body.high-contrast .srow{color:#eef3ff}
+body.high-contrast .srow button{color:#ffe9b0;border-color:rgba(210,230,255,.6)}
+
+/* ---------- reduced motion / reduced flashing ----------
+   body.reduce-flash (settings) and the OS preference both quiet the ambient
+   animations: title glow pulse, press pulse, aurora shimmer, menu snow. */
+body.reduce-flash .press,body.reduce-flash .auroraRibbon,body.reduce-flash .menuSnow{animation:none}
+body.reduce-flash #startScreen h1{filter:drop-shadow(0 0 10px rgba(255,215,94,.3)) drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+@media (prefers-reduced-motion:reduce){
+  .press,.auroraRibbon,.menuSnow{animation:none}
+  #startScreen h1{animation:none}
+}

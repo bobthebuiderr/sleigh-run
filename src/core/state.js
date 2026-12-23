@@ -20,5 +20,8 @@ export function createState() {
     nearCool: 0, powerSeq: 0,
     /* latest steering input (-1..1), read by the team animation for lean/glance */
     inX: 0, inY: 0,
+    /* 2026-12-23 polish pass: obstacles that passed behind the ship without a
+       hit — reported on the game-over screen as "obstacles avoided" */
+    obAvoided: 0,
   };
 }

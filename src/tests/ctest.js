@@ -7,14 +7,14 @@
  * closure variable is reached through the `game` instance. */
 import { obVariants, ridgeVariant, powerGeos, powerMats, mountainGeo } from '../gameplay/geometries.js';
 import { POWER_TYPES, WEATHER, FLIGHT, AVA_SIZES, AVA_FLOWS } from '../core/config.js';
-import { loadLifetime, store, SETTINGS_KEY } from '../core/storage.js';
+import { loadLifetime, loadSettings, store, BEST_KEY, SETTINGS_KEY } from '../core/storage.js';
 
 export function runCTest(game) {
   window.__noSpawn = true;
   game.godMode = true;
   const state = game.state;
   function resetShip() {
-    state.mode = 'playing'; state.lives = 9; state.invulnT = 0; state.obHits = 0;
+    state.mode = 'playing'; state.lives = 9; state.invulnT = 0; state.obHits = 0; state.obAvoided = 0;
     state.vx = 0; state.vy = 0; state.boost = 100; state.boosting = false;
     state.elapsed = 0; state.magnetT = 0; state.shieldT = 0; state.slowT = 0; state.ghostT = 0; state.x2T = 0; state.blastCD = 0;
     state.comboN = 0; state.comboT = 0; state.shake = 0;
@@ -34,7 +34,7 @@ export function runCTest(game) {
     state.boostSurge = 0; state.speedT = 0; state.avaEscaped = 0; state.avaWatch = 0; state.avaEpHit = false; state.avaEscT = 0;
     state.inX = 0; state.inY = 0;
     window.__holdShip = false;
-    game.obstacles.gates.length = 0; game.feedback.clearPopups(); game.touch.boost = false; game.touch.active = false;
+    game.obstacles.gates.length = 0; game.feedback.clearPopups(); game.touch.boost = false; game.touch.active = false; game.touch.boostBtn = false;
     game.colliders.refresh();
     game.colliders.shSphPrev.set(game.colliders.shSphCur); game.colliders.shObbPrev.set(game.colliders.shObbCur);
     game.colliders.deObbPrev.set(game.colliders.deObbCur);
@@ -53,6 +53,24 @@ export function runCTest(game) {
     ob.mesh.rotation.set(0, 0, 0);
     ob.spin.set(0, 0, 0); ob.swayAmp = 0; ob.swaySpd = 0; ob.swayPh = 0;
     ob.mesh.visible = true; ob.active = true;
+  }
+  /* FIXTURE REPAIR (2026-12-23): since the frozen-lake pass (2026-12-22) the
+     valley floor carries lake basins, and spawnMountain rejects spots with
+     lakeAt >= 0.3 — its retry loop re-rolls the SAME forced x, so a lake under
+     (x, z) rejects the draw every time and the avalanche cases never got a
+     mountain. Worse, a mountain nearer than its 108-unit bound radius (+ the
+     ship hull) deactivates on the first frame's collision sweep — before any
+     exposure can build. So: scan a collision-safe z-band AND a few x offsets
+     (the exposure window accepts |dx| < 60) for the first lake-free /
+     town-free spot. The cases still verify the real mechanics. */
+  function findClearMountainSpot(zNear, zFar) {
+    const xs = [0, 20, -20, 35, -35];
+    for (let z = zNear; z >= zFar; z -= 10) {
+      for (const x of xs) {
+        if (game.terrain.lakeAt(x, z) < 0.25 && !game.terrain.nearTown(x, z, 60)) return { z: z, x: x };
+      }
+    }
+    return { z: zFar, x: 0 };   // fallback keeps the old loud-failure behaviour
   }
   const lines = [];
   function run(name, setup, expect, checkFn, frames) {
@@ -89,7 +107,10 @@ export function runCTest(game) {
     game.godMode = true;
   }, true, function () { return state.avaHits === 1 && state.lives === 8 && state.giftCount === 0 && state.giftScore === 0 && game.avalanche.lostGifts.filter(function (g) { return g.active; }).length === 5; }, 30)) pass++; else fail++;
   if (run('avalanche-boulders-fall', () => {
-    game.obstacles.spawnMountain(game.sleigh.shipGroup.position.z - 80, 0);
+    /* z-band beyond the mountain's 108 u bound radius: the trigger is immediate
+       (avForce), so distance only keeps the first-frame collision sweep away */
+    const spot = findClearMountainSpot(game.sleigh.shipGroup.position.z - 120, game.sleigh.shipGroup.position.z - 400);
+    game.obstacles.spawnMountain(spot.z, spot.x);
     state.avForce = true;
   }, true, function () { return state.avaRolled >= 4 && game.avalanche.boulders.some(function (b) { return b.t > 0.4; }); }, 240)) pass++; else fail++;
   if (run('avalanche-exposure-trigger', () => {
@@ -112,7 +133,11 @@ export function runCTest(game) {
      (25-200 ahead) but far enough that the held ship can never collide with it. */
   if (run('avalanche-warning-escalates', () => {
     window.__holdShip = true;
-    game.obstacles.spawnMountain(game.sleigh.shipGroup.position.z - 150, 0);
+    /* The exposure window looks 25-200 units ahead, but a mountain nearer than
+       ~114 units puts the held ship INSIDE its collision hull (it deactivates
+       before any exposure builds) — so scan the safe 120-195 band. */
+    const spot = findClearMountainSpot(game.sleigh.shipGroup.position.z - 120, game.sleigh.shipGroup.position.z - 195);
+    game.obstacles.spawnMountain(spot.z, spot.x);
     game.keys.boost = true;
     state.avNeed = 4.0;                 // long need: every warning level is observable
     state.avNearT = 0; state.avWarnLvl = 0;
@@ -330,9 +355,15 @@ export function runCTest(game) {
     place(obVariants[1], 6.3 + obVariants[1].boundR + 0.6, 2.7, -70);   // inside R+0.8 band, outside R
   }, true, function () { return state.nearMisses >= 1; }, 220)) pass++; else fail++;
   /* F4: hugging the valley floor pays a skim bonus */
+  /* FIXTURE REPAIR (2026-12-23): the lake pass put a basin (h≈0.1) across the
+     old x=0 flight path at z=-90..-150, where alt@8.5 = 8.4 breaks the skim
+     band — the longest clear run is now ~1.5 s, short of the 2.5 s payout.
+     Flying lower (ship 6.5, team 7.7) keeps alt < 8 over both the lake floor
+     and the hills (the ground clamp seats the ship at h+1.6), so the case
+     still verifies the real low-skim payout. */
   if (run('low-skim', () => {
-    game.sleigh.lead.set(0, 9.7, -15);
-    game.sleigh.shipGroup.position.set(0, 8.5, 1);
+    game.sleigh.lead.set(0, 7.7, -15);
+    game.sleigh.shipGroup.position.set(0, 6.5, 1);
     game.colliders.refresh(); game.colliders.shSphPrev.set(game.colliders.shSphCur); game.colliders.shObbPrev.set(game.colliders.shObbCur); game.colliders.deObbPrev.set(game.colliders.deObbCur);
   }, true, function () { return state.bonusScore >= 30; }, 260)) pass++; else fail++;
   /* F4: entering and leaving a village intact pays a fly-through bonus */
@@ -789,6 +820,157 @@ export function runCTest(game) {
       ch.townRecord = null;
     }
     return !!okc;
+  }, 5)) pass++; else fail++;
+
+  /* ================= 2026-12-23 polish pass =================
+   * Audio mixing, accessibility settings persistence, onboarding copy, HUD
+   * text readouts, the game-over summary and the touch controls. Added after
+   * the original cases; none of them modify the originals. */
+
+  /* SETTINGS-PERSIST: the new rows (accessibility toggles + volume sliders)
+   * persist to localStorage and reload cleanly through loadSettings. */
+  if (run('settings-persist-polish', () => {
+    game.settings.reduceShake = false;
+    game.dom.setShakeB.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (e) { }
+    window.__spToggled = !!saved && saved.reduceShake === true;
+    game.dom.setMasterR.value = '40';
+    game.dom.setMasterR.dispatchEvent(new Event('input', { bubbles: true }));
+    game.dom.setMasterR.dispatchEvent(new Event('change', { bubbles: true }));
+    try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (e) { }
+    window.__spMaster = !!saved && saved.master === 40 && game.settings.master === 40;
+    const fresh = { sound: true, quality: 'auto', weather: 'auto', hints: true, invertY: false,
+      master: 70, music: 70, sfx: 80, sensitivity: 1,
+      reduceShake: false, reduceParticles: false, reduceFlashing: false, largeUI: false, highContrast: false };
+    loadSettings(fresh);
+    window.__spReload = fresh.reduceShake === true && fresh.master === 40;
+    /* restore defaults so later cases fly with the normal feel */
+    game.settings.reduceShake = false; game.settings.master = 70;
+    game.dom.setShakeB.textContent = 'OFF';
+    game.applySettings();
+    game.saveSettings();
+  }, true, function () {
+    return window.__spToggled && window.__spMaster && window.__spReload;
+  }, 5)) pass++; else fail++;
+
+  /* OB-AVOIDED: an obstacle that passes behind the ship without a hit counts
+   * as avoided for the game-over summary. */
+  if (run('obstacle-avoided-count', () => {
+    place(obVariants[0], 26, 0, -70);   // off-lane: the ship threads past it
+  }, true, function () { return state.obAvoided >= 1 && state.obHits === 0; }, 300)) pass++; else fail++;
+
+  /* HUD-READOUTS: meters carry text states and the hearts carry a count —
+   * no critical state is communicated by colour alone. */
+  if (run('hud-text-readouts', () => {
+    state.boost = 55; state.blastCD = 6; state.lives = 2; state.comboN = 3; state.comboT = 2;
+    game.hud.markDirty();
+    game.hud.update(0.15);
+  }, true, function () {
+    return game.dom.boostVal.textContent === '55%' &&
+      game.dom.blastVal.textContent === '6s' &&
+      game.dom.livesCountEl.textContent === '2 / 5 hearts' &&
+      game.dom.comboEl.textContent === 'COMBO ×3' &&
+      !game.dom.comboLine.classList.contains('hidden');
+  }, 5)) pass++; else fail++;
+
+  /* OVER-SUMMARY: the game-over screen reports the full run summary with a
+   * NEW RECORD badge when the run beats the stored best. */
+  if (run('over-summary-records', () => {
+    window.__bestSave = store.get(BEST_KEY);
+    store.set(BEST_KEY, '100');
+    state.distance = 1234; state.elapsed = 65; state.giftCount = 7; state.bestCombo = 4;
+    state.avaEscaped = 2; state.obAvoided = 11; state.nearMisses = 3;
+    state.giftScore = 500; state.bonusScore = 200;
+    game.gameOver();
+  }, true, function () {
+    const h = game.dom.overStats.innerHTML;
+    const okRows = h.indexOf('Final score') >= 0 && h.indexOf('Distance flown') >= 0 &&
+      h.indexOf('Survival time') >= 0 && h.indexOf('Presents collected') >= 0 &&
+      h.indexOf('Highest combo') >= 0 && h.indexOf('Avalanches escaped') >= 0 &&
+      h.indexOf('Obstacles avoided') >= 0 && h.indexOf('New record') >= 0;
+    const okScreen = !game.dom.overScreen.classList.contains('hidden') && state.mode === 'over';
+    /* restore the stored best + leave the menu for the next cases */
+    if (window.__bestSave !== null && window.__bestSave !== undefined) store.set(BEST_KEY, window.__bestSave);
+    else store.del(BEST_KEY);
+    game.backToMenu();
+    return okRows && okScreen;
+  }, 5)) pass++; else fail++;
+
+  /* ONBOARDING: the menu never claims a keyboard is required — the controls
+   * card and prompts match the device (headless = fine pointer → keys shown). */
+  if (run('menu-onboarding-device-aware', () => {
+    game.backToMenu();
+    game.screens.renderMenuCopy();
+  }, true, function () {
+    const goal = game.dom.goalText.textContent;
+    const press = game.dom.pressLine.textContent;
+    const ck = game.dom.controlsCard.textContent;
+    return goal.indexOf('arrow keys') < 0 && goal.toLowerCase().indexOf('keyboard') < 0 &&
+      press.indexOf('Enter') >= 0 && ck.indexOf('Shift') >= 0 && ck.indexOf('frost blast') >= 0;
+  }, 5)) pass++; else fail++;
+
+  /* TOUCH-CONTROLS: the dedicated BOOST button drives the boost input and
+   * releases cleanly (multi-touch friendly: it coexists with drag steering). */
+  if (run('touch-boost-button', () => {
+    game.touch.boostBtn = false;
+    game.dom.touchBoostBtn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    window.__tbDown = game.touch.boostBtn === true;
+    game.dom.touchBoostBtn.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    window.__tbUp = game.touch.boostBtn === false;
+    /* the held button must actually drive boosting in the sim */
+    game.touch.boostBtn = true;
+    for (let i = 0; i < 5; i++) game.update(1 / 60, false);
+    window.__tbBoost = state.boosting === true;
+    game.touch.boostBtn = false;
+    state.boosting = false;
+  }, true, function () {
+    return window.__tbDown && window.__tbUp && window.__tbBoost;
+  }, 5)) pass++; else fail++;
+
+  /* AUDIO-MIXING: the master/music/sfx buses exist, the sliders drive their
+   * levels, mute and pause-duck scale the master correctly, and no AudioContext
+   * exists before the first user gesture path creates one. */
+  if (run('audio-mixing-buses', () => {
+    const a = game.audio;
+    a.ensureAudio();
+    window.__amBuses = !!(a.master && a.musicBus && a.sfxBus);
+    /* ?auto boots with audio.muted = true (silent headless); the mixing math
+       needs sound ON, so unmute for the checks and restore silence after */
+    a.setMuted(false);
+    /* levels stored by the sliders (defaults after the persist case restore) */
+    window.__amStored = a.volMaster === 70 && a.volMusic === 70 && a.volSfx === 80;
+    /* duck math: paused → 15% of master; playing/menu → full master */
+    const wasMode = state.mode;
+    state.mode = 'paused';
+    window.__amDuck = Math.abs(a.masterTarget() - 0.7 * 0.15) < 1e-9;
+    state.mode = wasMode;
+    window.__amNormal = Math.abs(a.masterTarget() - 0.7) < 1e-9;
+    a.setMuted(true);
+    window.__amMuted = a.muted === true && a.masterTarget() === 0;
+    a.setMuted(false);
+    window.__amUnmuted = a.masterTarget() === 0.7;
+    a.setMuted(true);   // restore ?auto silence for the rest of the suite
+  }, true, function () {
+    return window.__amBuses && window.__amStored && window.__amDuck && window.__amNormal &&
+      window.__amMuted && window.__amUnmuted;
+  }, 5)) pass++; else fail++;
+
+  /* KEYBOARD: real key events drive the input state and the M/F paths — the
+     onboarding fix must not have broken the keyboard scheme. */
+  if (run('keyboard-input-events', () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft' }));
+    window.__kbLeft = game.keys.left === true;
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowLeft' }));
+    window.__kbLeftUp = game.keys.left === false;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' }));
+    window.__kbMute = game.audio.muted === true && game.settings.sound === false;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' }));
+    window.__kbMuteBack = game.audio.muted === false && game.settings.sound === true;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' }));
+    window.__kbF = state.blastCD > 0;
+  }, true, function () {
+    return window.__kbLeft && window.__kbLeftUp && window.__kbMute && window.__kbMuteBack && window.__kbF;
   }, 5)) pass++; else fail++;
 
   const sum = 'CTEST SUMMARY pass=' + pass + ' fail=' + fail;

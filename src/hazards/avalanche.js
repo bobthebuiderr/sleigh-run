@@ -657,6 +657,10 @@ export function createAvalanche(game) {
         /* terrain interaction: a fast boulder BOUNCES once (kicking up powder),
            then spends its energy and rests as lingering debris */
         const impact = Math.abs(b.vy) + Math.abs(b.vx) + Math.abs(b.vz);
+        /* boulder impact audio (2026-12-23): a deep thud scaled by impact
+           energy — throttled inside the audio module so a whole volley of
+           boulders never stacks into a wall of noise */
+        game.audio.sfx.boulderThud(impact / 45);
         if (b.bounce < 1 && impact > 15) {
           b.bounce++;
           p.y = h + b.r * 0.45;

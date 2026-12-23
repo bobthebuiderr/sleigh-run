@@ -31,6 +31,8 @@ if (!window.__sleighBooted) {
     game.dom.bestVal.textContent = loadBest().toLocaleString();
     game.loadSettings();
     game.reset();
+    /* accessibility: land keyboard focus on the primary menu action at boot */
+    game.screens.focusStart();
     const qs = new URLSearchParams(location.search);
     const rxParam = (function () { const v = parseFloat(qs.get('rx')); return Number.isFinite(v) ? v : null; })();
     if (qs.has('auto')) {
@@ -423,6 +425,23 @@ if (!window.__sleighBooted) {
     /* test-only screen hooks (mirror ?over): headless verification of pause/settings screens */
     if (qs.has('pause')) game.togglePause();
     if (qs.has('settings')) game.screens.toggleSettings();
+    /* ?a11y: force the accessibility visual modes (larger UI + high-contrast
+       HUD + reduced flashing) for headless verification — production settings
+       are untouched unless the flag is present */
+    if (qs.has('a11y')) {
+      game.settings.largeUI = true; game.settings.highContrast = true; game.settings.reduceFlashing = true;
+      game.applySettings();
+      game.settingsUI.refreshLabels();
+    }
+    /* ?touchui: force the touch-control layout for visual verification — a
+       headless browser reports a fine pointer, so the touch UI would never
+       show itself otherwise (production behaviour is untouched) */
+    if (qs.has('touchui')) {
+      document.body.classList.add('touch-ui');
+      game.dom.touchPauseBtn.classList.remove('hidden');
+      game.dom.touchBoostBtn.classList.remove('hidden');
+      game.dom.touchBlastBtn.classList.remove('hidden');
+    }
     game.start();
   }
 }
