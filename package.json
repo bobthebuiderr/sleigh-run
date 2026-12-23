@@ -1,0 +1,19 @@
+{
+  "name": "sleigh-run",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sleigh Run — an infinite festive flight over moonlit mountains (three.js, restructured into ES modules)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node tests/run.mjs"
+  },
+  "dependencies": {
+    "three": "0.152.2"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  }
+}

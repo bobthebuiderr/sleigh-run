@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- Standalone visual harness for the frozen-lake ice shader (materials.js
+     lake variants + lakes.js buildPan). Not part of the game: serve the project
+     (node tests/serve.mjs) and open http://localhost:8123/tests/lake-preview.html,
+     then screenshot to check the flat ice sheet / recessed-crack look inside a
+     real basin. The terrain mock carves the same depression shape heightAt
+     produces in-game so the sheet sits mid-hole like in the world. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>lake preview</title>
+  <script type="importmap">
+    { "imports": { "three": "/node_modules/three/build/three.module.js" } }
+  </script>
+  <style>body { margin: 0; } canvas { display: block; }</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { smoothstep } from '../src/core/utils.js';
+import { createMaterials } from '../src/world/materials.js';
+import { buildPan } from '../src/world/lakes.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x0a1220);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
+
+/* night lighting approximating the game's moonlit setup */
+scene.add(new THREE.AmbientLight(0x2a3a55, 0.9));
+const moon = new THREE.DirectionalLight(0xbfd4ff, 1.4);
+moon.position.set(-60, 90, 40);
+scene.add(moon);
+
+const materials = createMaterials();
+/* textures live under public/ → absolute path works from /tests/ on both the
+ * static server (public fallback) and vite dev (public mounted at root) */
+const loader = new THREE.TextureLoader();
+materials.lakeMats.forEach((m, i) => {
+  loader.load('/textures/ice/ice_' + String(i).padStart(2, '0') + '.png', (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 4;
+    m.map = tex;
+  });
+});
+
+/* bowl mock: floor -1.8 at the centre, rim ~2.4 outside (game's depression) */
+const R = 30;
+const terrain = {
+  heightAt: (x, z) => {
+    const d = Math.sqrt(x * x + z * z);
+    const m = 1 - smoothstep(0.6 * R, 1.05 * R, d);
+    return 2.4 - 4.2 * m;
+  },
+  inTown: () => false,
+};
+const pan = { x: 0, z: 0, r: R, seed: 1234 };
+const { disc } = buildPan(pan, terrain, materials.lakeMats[0]);
+scene.add(disc);
+
+/* the basin mesh, so the sheet sits in its hole like in-game and the edge wall
+ * stays buried in the shore slope instead of showing as a free-standing ring */
+const tGeo = new THREE.PlaneGeometry(160, 160, 48, 48);
+tGeo.rotateX(-Math.PI / 2);
+{
+  const p = tGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, terrain.heightAt(p.getX(i), p.getZ(i)));
+  p.needsUpdate = true;
+  tGeo.computeVertexNormals();
+}
+scene.add(new THREE.Mesh(tGeo, new THREE.MeshPhongMaterial({ color: 0xdfe9f5, shininess: 0 })));
+
+/* oblique view so the ice sheet, its edge wall and the parallax grooves read */
+camera.position.set(0, 22, 30);
+camera.lookAt(0, 0, -4);
+
+let frames = 0;
+function loop() {
+  renderer.render(scene, camera);
+  if (++frames < 240) requestAnimationFrame(loop);   // keep rendering until textures swap in
+}
+loop();
+</script>
+</body>
+</html>

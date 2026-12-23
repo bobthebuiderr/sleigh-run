@@ -1,0 +1,45 @@
+/* screens.css — start / game-over / pause overlays, settings panel, menu snow,
+   buttons and animations. Carved verbatim from the original single-file game. */
+#startScreen,#overScreen,#pauseScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(5,10,25,.55);backdrop-filter:blur(4px);text-align:center;cursor:pointer}
+#startScreen h1,#overScreen h1{font-size:52px;color:#ffd75e;text-shadow:0 0 24px rgba(255,215,94,.4);letter-spacing:3px}
+.tag{color:#aabbe0}
+.controls{display:grid;grid-template-columns:auto auto;gap:6px 18px;font-size:14px;color:#cdd9f2;background:rgba(8,16,36,.5);padding:14px 22px;border-radius:12px;border:1px solid rgba(140,170,255,.25);text-align:left;width:460px}
+.controls b{color:#ffd75e}
+/* menu copy sits over bright snow: dark panel + shadow keep contrast */
+/* one shared column width keeps grid / description / pills tidy */
+.goal{font-size:14px;color:#cdd9f2;width:460px;max-width:460px;line-height:1.55;background:rgba(8,16,36,.6);padding:10px 16px;border-radius:10px;border:1px solid rgba(140,170,255,.2);text-shadow:0 1px 4px rgba(0,0,0,.7)}
+/* Best + press-prompt get the same dark pill treatment as the description */
+#bestLine{color:#9dffb9;font-size:15px;display:inline-block;background:rgba(0,0,0,.5);padding:4px 14px;border-radius:10px;text-shadow:0 1px 5px rgba(0,0,0,.8)}
+.press{font-size:17px;color:#ffffff;display:inline-block;background:rgba(0,0,0,.5);padding:5px 16px;border-radius:10px;text-shadow:0 1px 6px rgba(0,0,0,.85);animation:pulse 1.6s ease-in-out infinite}
+.tag{text-shadow:0 1px 5px rgba(0,0,0,.8)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+#overStats{display:flex;flex-direction:column;gap:6px;min-width:330px}
+#overStats .row{display:flex;justify-content:space-between;gap:40px;font-size:15px;color:#cdd9f2;border-bottom:1px solid rgba(140,170,255,.15);padding:6px 2px}
+#overStats .total{font-size:20px;color:#ffd75e;border-bottom:none}
+#bestLine2{color:#7cfc9a;font-size:16px}
+#pauseScreen{font-size:26px;color:#e8eefc;letter-spacing:2px}
+.menuSnow{position:absolute;inset:0;pointer-events:none;opacity:.7;
+ background-image:radial-gradient(circle at 20% 30%,#fff 1.5px,transparent 2px),radial-gradient(circle at 60% 70%,#fff 1px,transparent 2px),radial-gradient(circle at 80% 20%,#fff 1.2px,transparent 2px),radial-gradient(circle at 40% 85%,#fff 1px,transparent 2px);
+ background-size:220px 220px,160px 160px,300px 300px,120px 120px;
+ animation:snowfall 9s linear infinite;}
+.menuSnow.s2{opacity:.4;animation-duration:14s;filter:blur(1px);}
+@keyframes snowfall{from{background-position:0 0,0 0,0 0,0 0}to{background-position:0 220px,0 160px,0 300px,0 120px}}
+#startScreen h1{animation:glowPulse 2.6s ease-in-out infinite}
+@keyframes glowPulse{0%,100%{text-shadow:0 0 18px rgba(255,215,94,.35)}50%{text-shadow:0 0 34px rgba(255,215,94,.75),0 0 60px rgba(120,200,255,.35)}}
+.btnRow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btnRow button{font-family:inherit;font-size:15px;padding:10px 18px;border-radius:10px;border:1px solid rgba(140,170,255,.35);background:rgba(10,20,44,.7);color:#dfe8ff;cursor:pointer;transition:all .2s}
+.btnRow button:hover{background:rgba(30,50,90,.8);box-shadow:0 0 14px rgba(120,170,255,.35)}
+.btnRow button.big{background:linear-gradient(135deg,#c22b33,#8f1f26);border-color:#e8b34b;color:#ffe9b0;font-weight:700;letter-spacing:1px}
+.btnRow button.big:hover{box-shadow:0 0 22px rgba(255,120,90,.5)}
+/* settings modal: scrim + dimmed background so the overlap with menu buttons
+   reads as an intentional modal, not a layout bug */
+#settingsScrim{position:fixed;inset:0;z-index:21;background:rgba(4,8,20,.55)}
+body.settings-open #startScreen,body.settings-open #pauseScreen{filter:brightness(.55)}
+#settingsPanel{display:none;position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:22;flex-direction:column;gap:8px;background:rgba(8,16,36,.96);border:1px solid rgba(180,200,255,.45);border-radius:12px;padding:12px 18px;min-width:300px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+#settingsPanel.open{display:flex}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:24px;font-size:14px;color:#cdd9f2}
+.stitle{border-bottom:1px solid rgba(180,200,255,.35);padding-bottom:8px;margin-bottom:2px;font-weight:700;color:#ffd75e;letter-spacing:1px}
+.stitle button{font-size:22px;line-height:1;padding:2px 12px;border-radius:8px;color:#ffd75e;border-color:rgba(180,200,255,.5)}
+.stitle button:hover{background:rgba(255,255,255,.15);color:#fff}
+.srow button{font-family:inherit;font-size:13px;padding:5px 14px;border-radius:8px;border:1px solid rgba(140,170,255,.35);background:rgba(10,20,44,.7);color:#ffd75e;cursor:pointer}
+.srow button:hover{background:rgba(30,50,90,.8)}

@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Generated screenshots (dev captures + test-run shots)
+.shots/
+tests/shots/
+tests/shot-*.png
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

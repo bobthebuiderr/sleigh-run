@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleigh Run — probe</title>
+<link rel="stylesheet" href="./styles/base.css">
+<link rel="stylesheet" href="./styles/screens.css">
+<link rel="stylesheet" href="./styles/effects.css">
+<script>
+/* Instrument AudioContext BEFORE any game code runs: track every oscillator's
+ * scheduled start/stop times so we can prove whether BGM notes are still
+ * audible after game-over (tail) or truly cancelled. */
+window.__oscLog = [];
+(function () {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const orig = AC.prototype.createOscillator;
+  AC.prototype.createOscillator = function () {
+    const o = orig.call(this);
+    const rec = { startT: null, stopCalls: [] };
+    window.__oscLog.push(rec);
+    const os = o.start.bind(o), op = o.stop.bind(o);
+    o.start = function (t) { rec.startT = (t === undefined) ? o.context.currentTime : t; return os(t); };
+    /* stop() is normally called at schedule time with a FUTURE argument (that is
+     * not a cancellation). Record call time AND argument: a cancellation is a
+     * stop call whose argument is at/below the call time. */
+    o.stop = function (t) {
+      const ct = o.context.currentTime;
+      const arg = (t === undefined) ? ct : t;
+      rec.stopCalls.push({ callT: ct, arg: arg });
+      return op(t);
+    };
+    return o;
+  };
+})();
+</script>
+</head>
+<body>
+
+<div id="hud" class="hidden">
+  <div class="panel" id="pTL">
+    <div id="score">0</div>
+    <div class="sub"><span id="gifts">🎁 0</span> · <span id="time">0:00</span> · <span id="combo"></span></div>
+    <div id="comboBarWrap" class="hidden"><div id="comboBar"></div></div>
+  </div>
+  <div class="panel" id="pTR">
+    <div id="lives">❤️❤️❤️🤍🤍</div>
+    <div class="sub"><span id="speed">0</span> km/h · <span id="weather"></span> · <span id="dist">0 m</span></div>
+  </div>
+  <div id="pBL">
+    <div id="boostWrap"><div id="boostFill"></div></div>
+    <span class="bl">BOOST — hold SHIFT</span>
+    <div id="blastWrap"><div id="blastFill"></div></div>
+    <span class="bl">FROST BLAST — press F</span>
+  </div>
+  <div id="chips"></div>
+  <button id="touchPause" class="hidden" aria-label="pause">⏸</button>
+</div>
+<div id="msg"></div>
+<div id="hint" class="hidden">← → steer · ↑ ↓ climb / dive · SHIFT boost · F frost blast · P pause · M sound</div>
+
+<div id="startScreen">
+  <div class="menuSnow" aria-hidden="true"></div>
+  <div class="menuSnow s2" aria-hidden="true"></div>
+  <h1>❄ SLEIGH RUN ❄</h1>
+  <p class="tag">an infinite festive flight over moonlit mountains</p>
+  <div class="btnRow">
+    <button id="startBtn" class="big">START FLIGHT ❄</button>
+    <button id="settingsBtn">⚙ SETTINGS</button>
+    <button id="resetBestBtn">RESET BEST</button>
+  </div>
+  <div class="controls">
+    <div><b>← → / A D</b></div><div>steer</div>
+    <div><b>↑ ↓ / W S</b></div><div>climb &amp; dive</div>
+    <div><b>SHIFT / SPACE</b></div><div>boost</div>
+    <div><b>F</b></div><div>frost blast</div>
+    <div><b>P · M</b></div><div>pause · sound</div>
+  </div>
+  <p class="goal">probe page</p>
+  <p id="bestLine">Best: <span id="bestVal">0</span></p>
+  <p class="press">PRESS ENTER — or click — to fly</p>
+</div>
+
+<div id="overScreen" class="hidden">
+  <h1>GAME OVER</h1>
+  <div id="overStats"></div>
+  <p id="bestLine2"></p>
+  <p id="lifetimeLine" class="tag"></p>
+  <div class="btnRow">
+    <button id="retryBtn" class="big">FLY AGAIN ❄</button>
+    <button id="menuBtn">⌂ BACK TO MENU</button>
+  </div>
+  <p class="press">PRESS ENTER to fly again</p>
+</div>
+
+<div id="pauseScreen" class="hidden">
+  <div>PAUSED</div>
+  <div class="btnRow">
+    <button id="resumeBtn" class="big">▶ RESUME</button>
+    <button id="pauseSettingsBtn">⚙ SETTINGS</button>
+    <button id="quitBtn">⌂ QUIT TO MENU</button>
+  </div>
+  <p class="press">PRESS P to resume</p>
+</div>
+<div id="flash"></div>
+<div id="slowTint"></div>
+<div id="err"></div>
+<div id="heartPop">−1 ♥</div>
+<div id="settingsScrim" class="hidden"></div>
+<div id="settingsPanel">
+  <div class="srow stitle"><span>⚙ SETTINGS</span><button id="setClose">✕</button></div>
+  <div class="srow"><span>Sound</span><button id="setSound">ON</button></div>
+  <div class="srow"><span>Quality</span><button id="setQual">AUTO</button></div>
+  <div class="srow"><span>Weather</span><button id="setWeather">AUTO</button></div>
+  <div class="srow"><span>Hints</span><button id="setHints">ON</button></div>
+  <div class="srow"><span>Invert Y</span><button id="setInv">OFF</button></div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js" } }
+</script>
+<script type="module" src="./src/main.js"></script>
+<script type="module" src="./tests/probe.js"></script>
+</body>
+</html>
